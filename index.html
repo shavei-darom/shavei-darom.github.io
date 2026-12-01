@@ -436,7 +436,7 @@ function drawPanel(wrap){
     const card=document.createElement('div');card.style.cssText='border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin:0 0 8px;background:#fff';
     const h=document.createElement('div');h.style.cssText='font-weight:800;font-size:14px;margin-bottom:6px';
     h.textContent='שנתון '+y+' · '+g.length+' משפחות · שובצו '+(g.length-pend.length)+' · עם בחירות פתוחות '+withPk.length;card.appendChild(h);
-    const d=draws[y];
+    const d=(draws[y]&&draws[y].log&&draws[y].log.length)?draws[y]:null;
     const run=document.createElement('button');run.type='button';run.style.cssText=smallBtn;run.textContent=d?'הגרל מחדש':'הרץ הגרלה (תצוגה מקדימה, לא מחייב)';run.disabled=!withPk.length;
     run.onclick=async()=>{run.disabled=true;try{const r=await (await fetch(API+'?action=b_draw&admin='+encodeURIComponent(ADM)+'&year='+y)).json();if(!r.ok)toast('ההגרלה נכשלה')}catch(e){toast('הפעולה נכשלה')}await loadBeta()};
     card.appendChild(run);
