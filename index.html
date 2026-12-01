@@ -167,11 +167,12 @@ function el(tag,attrs,text){const e=document.createElementNS(NS,tag);for(const k
 function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.add('hide'),3000)}
 
 const SOLD=id=>{const n=parseInt(id,10);return(n>=692&&n<=702)||(n>=712&&n<=716)||(n>=744&&n<=749)};
+function contested(a){const c={};let m=0;a.forEach(q=>{c[q.y]=(c[q.y]||0)+1;if(c[q.y]>m)m=c[q.y]});return m>1}
 function merged(){
   return BASE.map(b=>{
     const r=S.remote[b.id];
     const bt=(S.bt&&S.bt.taken&&S.bt.taken[b.id])||null;const name=bt?bt.name:((r!==undefined?r.familyName:b.fam)||'').trim();
-    return {...b,name,phone:bt?bt.phone:((r&&r.phone)||'').trim(),note:bt?bt.note:((r&&r.note)||'').trim(),occ:name.length>0,sold:SOLD(b.id),mine:!!(r&&r.mine),bmine:!!(S.bt&&S.bt.me&&S.bt.me.plot===b.id),byDevice:!!(r&&r.byDevice),updatedAt:(r&&r.updatedAt)||0};
+    return {...b,name,phone:bt?bt.phone:((r&&r.phone)||'').trim(),note:bt?bt.note:((r&&r.note)||'').trim(),occ:name.length>0,pk:((S.bt&&S.bt.picks&&S.bt.picks[b.id])||[]),cont:contested((S.bt&&S.bt.picks&&S.bt.picks[b.id])||[]),mypk:(((S.bt&&S.bt.me&&S.bt.me.picks)||[]).indexOf(b.id)+1),sold:SOLD(b.id),mine:!!(r&&r.mine),bmine:!!(S.bt&&S.bt.me&&S.bt.me.plot===b.id),byDevice:!!(r&&r.byDevice),updatedAt:(r&&r.updatedAt)||0};
   });
 }
 function filtered(all){
@@ -211,13 +212,13 @@ function renderMap(all,hit){
     g.style.opacity=dim?.25:1;
     g.addEventListener('click',()=>openPlot(p.id));
     g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPlot(p.id)}});
-    g.appendChild(el('rect',{x:p.x,y:p.y,width:p.w,height:p.h,rx:6,fill:p.occ?'#4f46e5':'#fff',stroke:sel?'#f59e0b':p.occ?'#3730a3':'#10b981','stroke-width':sel?3.5:2}));
+    g.appendChild(el('rect',{x:p.x,y:p.y,width:p.w,height:p.h,rx:6,fill:p.occ?'#4f46e5':(p.pk.length?(p.cont?'#fed7aa':'#ede9fe'):'#fff'),stroke:sel?'#f59e0b':p.occ?'#3730a3':(p.mypk?'#f59e0b':(p.pk.length?(p.cont?'#ea580c':'#7c3aed'):'#10b981')),'stroke-width':(sel||p.mypk)?3.5:2}));
     if(!p.occ)g.appendChild(el('rect',{x:p.x+2,y:p.y+2,width:p.w-4,height:16,rx:4,fill:'#ecfdf5'}));
     g.appendChild(el('text',{x:cx,y:p.y+15,'text-anchor':'middle',fill:p.occ?'#c7d2fe':'#047857','font-size':p.id.length>3?9.5:11,'font-weight':800},p.id));
     if(p.occ){
       g.appendChild(el('text',{x:cx,y:p.y+39,'text-anchor':'middle',fill:'#fff','font-size':p.name.length>8?9.2:10.8,'font-weight':700},short(p.name)));
       if(p.phone||p.note)g.appendChild(el('circle',{cx:cx,cy:p.y+54,r:3,fill:'#fbbf24'}));
-    }else{g.appendChild(el('text',{x:cx,y:p.y+43,'text-anchor':'middle',fill:'#10b981','font-size':10,'font-weight':600},'פנוי'));if(S.admin&&AREA[p.id])g.appendChild(el('text',{x:cx,y:p.y+57,'text-anchor':'middle',fill:'#0f766e','font-size':9.5,'font-weight':700},AREA[p.id]+' מ״ר'));const sp=S.admin&&SPP[parseInt(p.id,10)];if(sp){const yy=sp[1]==='t'?p.y-15:p.y+p.h+1;g.appendChild(el('rect',{x:p.x,y:yy,width:p.w,height:14,rx:3,fill:'#fde68a',stroke:'#f59e0b','stroke-width':1}));g.appendChild(el('text',{x:cx,y:yy+10.5,'text-anchor':'middle',fill:'#92400e','font-size':9,'font-weight':700},'שפ״פ '+sp[0]))}}
+    }else{g.appendChild(el('text',{x:cx,y:p.y+43,'text-anchor':'middle',fill:p.pk.length?(p.cont?'#c2410c':'#6d28d9'):'#10b981','font-size':p.pk.length?9.5:10,'font-weight':600},p.pk.length?(p.pk.length>1?p.pk.length+' משפחות':short(p.pk[0].n)):'פנוי'));if(p.mypk){g.appendChild(el('circle',{cx:p.x+p.w-9,cy:p.y+p.h-9,r:8,fill:'#f59e0b'}));g.appendChild(el('text',{x:p.x+p.w-9,y:p.y+p.h-5.5,'text-anchor':'middle',fill:'#fff','font-size':11,'font-weight':800},String(p.mypk)))}if(S.admin&&AREA[p.id])g.appendChild(el('text',{x:cx,y:p.y+57,'text-anchor':'middle',fill:'#0f766e','font-size':9.5,'font-weight':700},AREA[p.id]+' מ״ר'));const sp=S.admin&&SPP[parseInt(p.id,10)];if(sp){const yy=sp[1]==='t'?p.y-15:p.y+p.h+1;g.appendChild(el('rect',{x:p.x,y:yy,width:p.w,height:14,rx:3,fill:'#fde68a',stroke:'#f59e0b','stroke-width':1}));g.appendChild(el('text',{x:cx,y:yy+10.5,'text-anchor':'middle',fill:'#92400e','font-size':9,'font-weight':700},'שפ״פ '+sp[0]))}}
     svg.appendChild(g);
   });
 }
@@ -256,9 +257,10 @@ function renderNotice(){
   if(S.err){msg=S.err;cls='err'}
   else if(!S.loaded){msg='טוען שיבוצים...'}
   else if(S.admin){const st=S.stats;msg='מצב מנהל – אפשר לערוך ולפנות כל מגרש'+(st?' • מבקרים: '+st.visitors+' ('+st.visits+' כניסות) • היום: '+st.today+(st.last?' • כניסה אחרונה: '+fmtT(st.last):'')+' • בחרו מגרש: '+st.chosen:'')}
-  if(!msg&&!S.admin&&S.bt){const me=S.bt.me;if(S.bt.badCode)msg='הקישור לא תקין – פנו למארגן';else if(!FCODE)msg='צפייה בלבד – לבחירת מגרש היכנסו דרך הקישור האישי שקיבלתם';else if(S.bt.total===0)msg='הבחירה טרם נפתחה';else if(me){if(me.plot)msg='משפחת '+me.name+' – בחרתם מגרש '+me.plot;else if(me.turn)msg='משפחת '+me.name+' – תורכם! לחצו על מגרש פנוי כדי לבחור (בחירה אחת)';else msg='משפחת '+me.name+' – אתם מספר '+me.order+' מתוך '+S.bt.total+'. עכשיו תור משפחת '+(S.bt.current||'')+'.'}}
+  if(!msg&&!S.admin&&S.bt){const me=S.bt.me;if(S.bt.badCode)msg='הקישור לא תקין – פנו למארגן';else if(!FCODE)msg='צפייה בלבד – לבחירת מגרש היכנסו דרך הקישור האישי שקיבלתם';else if(S.bt.total===0)msg='הבחירה טרם נפתחה';else if(me){if(me.plot)msg='משפחת '+me.name+' – שובצתם במגרש '+me.plot;else if(!me.year)msg='משפחת '+me.name+' – הבחירה טרם נפתחה למשפחתכם';else msg='משפחת '+me.name+' – בחרו עד 3 מגרשים לפי סדר עדיפות (שנתון '+me.year+')'}}
   if(S.admin&&S.bt&&msg&&msg.indexOf('מצב מנהל')===0)msg+=' • נבחרו '+S.bt.done+' מתוך '+S.bt.total;
   if(msg){const d=document.createElement('div');d.className='notice '+cls;d.textContent=msg;n.appendChild(d)}
+  renderPicksPanel(n);
 }
 
 function openPlot(id){S.sel=id;S.confirm=false;renderModal();render()}
@@ -353,38 +355,34 @@ const smallBtn='border:1px solid #cbd5e1;background:#fff;border-radius:8px;paddi
 async function copyTxt(s,msg){try{await navigator.clipboard.writeText(s)}catch(e){const t=document.createElement('textarea');t.value=s;document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(_){}t.remove()}toast(msg||'הועתק')}
 function maybeWelcome(){
   if(S.admin||S.welcomeOpen||S.sel||!S.bt||!S.bt.me)return;
-  const me=S.bt.me,st=me.plot?'done':me.turn?'turn':'wait';
-  if(st==='done')return;
+  const me=S.bt.me;if(me.plot)return;
+  const st=me.year?'pick':'view';
   try{if(sessionStorage.getItem('wl_'+st))return;sessionStorage.setItem('wl_'+st,'1')}catch(e){}
   S.welcomeOpen=true;
   const bg=document.createElement('div');bg.className='modalbg';
   const m=document.createElement('div');m.className='modal';m.onclick=e=>e.stopPropagation();
-  const mh=document.createElement('div');mh.className='mh'+(st==='turn'?' occ':'');
+  const mh=document.createElement('div');mh.className='mh occ';
   const t=document.createElement('div');
-  const h2=document.createElement('h2');h2.textContent=st==='turn'?'משפחת '+me.name+' – תורכם לבחור!':'משפחת '+me.name+' – תורכם עוד לא הגיע';
+  const h2=document.createElement('h2');h2.textContent='משפחת '+me.name+(st==='pick'?' – בחירת מגרשים':' – צפייה בלבד');
   t.appendChild(h2);mh.appendChild(t);
   const bd=document.createElement('div');bd.style.cssText='padding:16px;line-height:1.8';
   const ul=document.createElement('ul');ul.style.cssText='margin:0;padding:0 18px 0 0';
-  const L=st==='turn'?[
-    'אפשר לבחור מגרש אחד בלבד: לחצו על מגרש פנוי ואשרו את הבחירה.',
-    'הבחירה סופית. אפשר לבטל אותה רק כל עוד המשפחה הבאה בתור'+(S.bt.fams?'':'')+' עוד לא בחרה.',
-    'מגרשים אפורים ומגרשים שכבר נבחרו אינם זמינים.',
-    'אחרי שתבחרו, התור עובר למשפחה הבאה.'
-  ]:[
-    'אתם מספר '+me.order+' מתוך '+S.bt.total+'. עכשיו תור משפחת '+(S.bt.current||'')+'.',
-    'אפשר לעיין במפה ולראות אילו מגרשים פנויים, אבל בחירה אפשרית רק כשהתור מגיע אליכם.',
-    'כשיגיע תורכם תופיע כאן הודעה, והדף מתעדכן לבד כל כמה שניות.',
-    'כל משפחה בוחרת מגרש אחד בלבד, והבחירה סופית.'
-  ];
+  const L=st==='pick'?[
+    'כל משפחה בוחרת עד 3 מגרשים לפי סדר עדיפות: לחצו על מגרש פנוי והוסיפו אותו לבחירות שלכם.',
+    'אפשר לשנות את הבחירות ואת סדר העדיפות בכל שלב, עד שתתבצע ההגרלה.',
+    'כמה משפחות מאותו שנתון (שנת הגעה) יכולות לבחור את אותו מגרש. במקרה כזה ההכרעה בהגרלה, באישור המארגן בלבד.',
+    'ההגרלה נעשית לפי שנתונים: קודם משפחות שהגיעו ב-2023 ואחר כך ב-2024. כל משפחה מקבלת מגרש אחד, הגבוה ביותר בדירוג שלה מבין אלה שזכתה בהם.',
+    'מגרשים אפורים ומגרשים ששובצו אינם זמינים.'
+  ]:['הבחירה טרם נפתחה למשפחתכם.','אפשר לעיין במפה ולראות אילו מגרשים פנויים ומי בחר בהם.'];
   L.forEach(s=>{const li=document.createElement('li');li.textContent=s;ul.appendChild(li)});
-  const b=document.createElement('button');b.type='button';b.className='btn p';b.style.marginTop='14px';b.textContent=st==='turn'?'הבנתי, מתחילים':'הבנתי';
+  const b=document.createElement('button');b.type='button';b.className='btn p';b.style.marginTop='14px';b.textContent='הבנתי';
   const close=()=>{bg.remove();S.welcomeOpen=false};b.onclick=close;bg.onclick=close;
   bd.append(ul,b);m.append(mh,bd);bg.appendChild(m);document.body.appendChild(bg);
 }
 async function loadBeta(){try{const r=await (await fetch(API+'?action=b_state&code='+encodeURIComponent(FCODE)+(ADM?'&admin='+encodeURIComponent(ADM):''))).json();if(r&&r.ok){S.bt=r;render();maybeWelcome()}}catch(e){}}
 function betaModal(){
   const host=$('modalHost');host.textContent='';if(!S.sel)return;
-  const p=merged().find(x=>x.id===S.sel);if(!p)return;
+  const p=merged().find(q=>q.id===S.sel);if(!p)return;
   const me=S.bt&&S.bt.me;
   const bg=document.createElement('div');bg.className='modalbg';bg.onclick=closeModal;
   const m=document.createElement('div');m.className='modal';m.onclick=e=>e.stopPropagation();
@@ -398,23 +396,66 @@ function betaModal(){
   const bd=document.createElement('div');bd.style.cssText='padding:16px;line-height:1.9';
   const add=s=>{const d=document.createElement('div');d.textContent=s;bd.appendChild(d)};
   if(p.occ){if(p.phone)add('טלפון: '+p.phone);if(p.note)add(p.note)}
-  const canPick=!p.occ&&!p.sold&&me&&me.turn&&!me.plot;
-  if(canPick){
-    add('בחירה במגרש '+p.id+' היא סופית. אפשר לבטל רק כל עוד המשפחה הבאה בתור לא בחרה.');
-    const iP=document.createElement('input');iP.type='tel';iP.dir='ltr';iP.placeholder='טלפון (אופציונלי)';iP.maxLength=20;iP.style.cssText=inpCss;
-    const iO=document.createElement('input');iO.type='text';iO.placeholder='הערה לשכנים (אופציונלי)';iO.maxLength=80;iO.style.cssText=inpCss;
-    const b=document.createElement('button');b.type='button';b.className='btn p';b.textContent='אישור בחירה – מגרש '+p.id;
-    b.onclick=async()=>{b.disabled=true;try{const r=await (await fetch(API+'?action=b_choose&code='+encodeURIComponent(FCODE)+'&id='+encodeURIComponent(p.id)+'&phone='+encodeURIComponent(iP.value.trim())+'&note='+encodeURIComponent(iO.value.trim()))).json();if(r.ok){toast('מגרש '+p.id+' נבחר בהצלחה');S.sel=null}else toast(bMsg(r))}catch(e){toast('הפעולה נכשלה, נסו שוב')}await loadBeta();renderModal();render()};
-    bd.append(iP,iO,b);
-  }else if(!p.occ&&!p.sold){
-    if(!FCODE||!me)add('צפייה בלבד – לבחירת מגרש היכנסו דרך הקישור האישי');
-    else if(me.plot)add('כבר בחרתם מגרש '+me.plot);
-    else add('עדיין לא תורכם. עכשיו תור משפחת '+((S.bt&&S.bt.current)||''));
+  const free=!p.occ&&!p.sold;
+  if(free&&p.pk.length)add('נבחר על ידי: '+p.pk.map(q=>q.n+' (עדיפות '+q.r+', '+q.y+')').join(', '));
+  if(free&&p.cont)add('יותר ממשפחה אחת מאותו שנתון בחרה במגרש הזה, ולכן הוא יוכרע בהגרלה.');
+  if(free){
+    const picks=(me&&me.picks)||[];
+    if(!FCODE||!me)add('צפייה בלבד – לבחירת מגרשים היכנסו דרך הקישור האישי');
+    else if(me.plot)add('כבר שובצתם במגרש '+me.plot);
+    else if(!me.year)add('הבחירה טרם נפתחה למשפחתכם');
+    else{
+      const btn=document.createElement('button');btn.type='button';
+      if(picks.indexOf(p.id)>=0){btn.className='btn d';btn.textContent='הסר מהבחירות שלי';btn.onclick=()=>doPick(btn,picks.filter(i=>i!==p.id));bd.appendChild(btn)}
+      else if(picks.length>=3)add('כבר בחרתם 3 מגרשים. הסירו אחד כדי להוסיף מגרש אחר.');
+      else{btn.className='btn p';btn.textContent='הוסף לבחירות שלי (עדיפות '+(picks.length+1)+')';btn.onclick=()=>doPick(btn,picks.concat([p.id]));bd.appendChild(btn)}
+    }
   }else if(p.sold&&!p.occ)add('מגרש לא זמין');
-  if(p.bmine&&me&&me.canCancel){const c=document.createElement('button');c.type='button';c.className='btn d';c.textContent='בטל את הבחירה שלי';c.onclick=async()=>{c.disabled=true;try{const r=await (await fetch(API+'?action=b_cancel&code='+encodeURIComponent(FCODE))).json();toast(r.ok?'הבחירה בוטלה':bMsg(r))}catch(e){toast('הפעולה נכשלה')}await loadBeta();S.sel=null;renderModal();render()};bd.appendChild(c)}
   m.append(mh,bd);bg.appendChild(m);host.appendChild(bg);
 }
-const famList=()=>((S.bt&&S.bt.fams)||[]).map(f=>({code:f.code,name:f.name}));
+async function savePicks(list){try{const r=await (await fetch(API+'?action=b_picks&code='+encodeURIComponent(FCODE)+'&data='+encodeURIComponent(JSON.stringify(list)))).json();toast(r.ok?'הבחירות נשמרו':bMsg(r))}catch(e){toast('הפעולה נכשלה, נסו שוב')}await loadBeta()}
+async function doPick(btn,list){btn.disabled=true;await savePicks(list);S.sel=null;renderModal();render()}
+function renderPicksPanel(n){
+  const me=S.bt&&S.bt.me;if(S.admin||!FCODE||!me||me.plot||!me.year)return;
+  const picks=me.picks||[];
+  const c=document.createElement('div');c.style.cssText='margin-top:8px;border:1px solid #c7d2fe;background:#eef2ff;border-radius:12px;padding:8px 12px';
+  const h=document.createElement('div');h.style.cssText='font-weight:800;font-size:14px;margin-bottom:4px';h.textContent='הבחירות שלכם (עד 3, לפי סדר עדיפות)';c.appendChild(h);
+  if(!picks.length){const e=document.createElement('div');e.style.cssText='font-size:13px;color:#475569';e.textContent='עוד לא בחרתם. לחצו על מגרש פנוי במפה.';c.appendChild(e)}
+  picks.forEach((id,i)=>{
+    const r=document.createElement('div');r.style.cssText='display:flex;align-items:center;gap:6px;padding:3px 0;font-size:14px';
+    const l=document.createElement('span');l.style.cssText='flex:1;font-weight:700';l.textContent=(i+1)+'. מגרש '+id;
+    const mk=(txt,fn,dis)=>{const b=document.createElement('button');b.type='button';b.style.cssText=icoBtn;b.textContent=txt;b.disabled=!!dis;b.onclick=fn;return b};
+    const mv=(a,b2)=>{const L=picks.slice();const tmp=L[a];L[a]=L[b2];L[b2]=tmp;savePicks(L)};
+    r.append(l,mk('▲',()=>mv(i,i-1),i===0),mk('▼',()=>mv(i,i+1),i===picks.length-1),mk('✕',()=>savePicks(picks.filter(k=>k!==id))));
+    c.appendChild(r);
+  });
+  n.appendChild(c);
+}
+function drawPanel(wrap){
+  const bt=S.bt||{},fams=bt.fams||[],draws=bt.draws||{};
+  [2023,2024].forEach(y=>{
+    const g=fams.filter(f=>f.year===y);if(!g.length)return;
+    const pend=g.filter(f=>!f.plot),withPk=pend.filter(f=>f.picks&&f.picks.length);
+    const card=document.createElement('div');card.style.cssText='border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin:0 0 8px;background:#fff';
+    const h=document.createElement('div');h.style.cssText='font-weight:800;font-size:14px;margin-bottom:6px';
+    h.textContent='שנתון '+y+' · '+g.length+' משפחות · שובצו '+(g.length-pend.length)+' · עם בחירות פתוחות '+withPk.length;card.appendChild(h);
+    const d=draws[y];
+    const run=document.createElement('button');run.type='button';run.style.cssText=smallBtn;run.textContent=d?'הגרל מחדש':'הרץ הגרלה (תצוגה מקדימה, לא מחייב)';run.disabled=!withPk.length;
+    run.onclick=async()=>{run.disabled=true;try{const r=await (await fetch(API+'?action=b_draw&admin='+encodeURIComponent(ADM)+'&year='+y)).json();if(!r.ok)toast('ההגרלה נכשלה')}catch(e){toast('הפעולה נכשלה')}await loadBeta()};
+    card.appendChild(run);
+    if(d){
+      const lst=document.createElement('div');lst.style.cssText='margin:8px 0;font-size:13px;line-height:1.7';
+      d.log.forEach(l=>{const li=document.createElement('div');li.textContent='מגרש '+l.plot+' (עדיפות '+l.round+'): '+(l.lottery?'הגרלה בין '+l.names.join(', ')+' ← זוכה: '+l.winner:l.winner);lst.appendChild(li)});
+      if(d.lost&&d.lost.length){const li=document.createElement('div');li.style.color='#b91c1c';li.textContent='בלי מגרש בהגרלה הזו: '+d.lost.join(', ');lst.appendChild(li)}
+      card.appendChild(lst);
+      const ap=document.createElement('button');ap.type='button';ap.style.cssText=smallBtn+';background:#16a34a;color:#fff;border-color:#16a34a;margin-inline-start:6px';ap.textContent='אשר ויישם את התוצאות';let armed=false;
+      ap.onclick=async()=>{if(!armed){armed=true;ap.textContent='בטוח? ההקצאה תיקבע';setTimeout(()=>{armed=false;ap.textContent='אשר ויישם את התוצאות'},4000);return}
+        ap.disabled=true;try{const r=await (await fetch(API+'?action=b_apply&admin='+encodeURIComponent(ADM)+'&year='+y)).json();if(r.ok){S.bt=r;toast('התוצאות יושמו')}else toast(r.reason==='stale'?'מגרש נתפס בינתיים, הגרילו מחדש':'הפעולה נכשלה')}catch(e){toast('הפעולה נכשלה')}await loadBeta()};
+      card.appendChild(ap);
+    }
+    wrap.appendChild(card);
+  });
+}
 async function famSet(list){try{const r=await (await fetch(API+'?action=b_setfam&admin='+encodeURIComponent(ADM)+'&data='+encodeURIComponent(JSON.stringify(list)))).json();if(r.ok){S.bt=r;S.famEdit=false}else toast(r.reason==='chosen'?'אי אפשר למחוק או להזיז משפחה שכבר בחרה':'הפעולה נכשלה')}catch(e){toast('הפעולה נכשלה')}render()}
 function moveFam(dragCode,targetCode,before){
   const fams=S.bt.fams,list=famList(),slots=[];
@@ -433,17 +474,18 @@ function renderFam(){
   if((S.famEdit||S.dragging)&&host.querySelector('input,textarea'))return;
   host.textContent='';
   const bt=S.bt||{},fams=bt.fams||[];
-  const cur=fams.findIndex(x=>!x.plot),done=fams.filter(x=>x.plot).length;
+  const cur=-1,done=fams.filter(x=>x.plot).length;
   const wrap=document.createElement('div');wrap.style.cssText='max-width:560px;margin:0 auto;padding:4px 0 24px';
   const hdr=document.createElement('div');hdr.style.cssText='display:flex;justify-content:space-between;align-items:baseline;margin:6px 4px 10px';
   const tt=document.createElement('div');
-  const t1=document.createElement('span');t1.textContent='סדר התור';t1.style.cssText='font-weight:800;font-size:17px';
+  const t1=document.createElement('span');t1.textContent='משפחות';t1.style.cssText='font-weight:800;font-size:17px';
   const t2=document.createElement('span');t2.textContent=fams.length?'  ·  נבחרו '+done+' מתוך '+fams.length:'';t2.style.cssText='font-size:13px;color:#64748b';
   tt.append(t1,t2);
   const all=document.createElement('button');all.type='button';all.style.cssText=smallBtn+';font-size:13px;padding:5px 10px';all.textContent='העתק את כל הקישורים';
   all.onclick=()=>copyTxt(fams.map(f=>f.name+': '+location.origin+location.pathname+'?f='+f.code).join('\n'),'כל הקישורים הועתקו');
   hdr.append(tt);if(fams.length)hdr.append(all);
   wrap.appendChild(hdr);
+  drawPanel(wrap);
   const bar=document.createElement('div');bar.style.cssText='display:flex;gap:6px;align-items:center;margin:0 0 6px';
   const ni=document.createElement('input');ni.type='text';ni.placeholder='הוספת משפחה לסוף התור…';ni.maxLength=40;
   ni.style.cssText='flex:1;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;box-sizing:border-box';
@@ -478,7 +520,7 @@ function renderFam(){
     ni2.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ni2.blur()}if(e.key==='Escape'){ni2.value=f.name;ni2.blur()}};
     ni2.onblur=()=>{S.famEdit=false;ni2.style.borderColor='transparent';ni2.style.background='transparent';const v=ni2.value.trim();if(v&&v!==f.name){const list=famList();list[i].name=v;famSet(list)}};
     const st=document.createElement('span');st.style.cssText='font-size:12px;white-space:nowrap;color:'+(chosen?'#15803d':'#4338ca');
-    st.textContent=chosen?'מגרש '+f.plot+(f.t?' · '+fmtT(f.t):''):(isCur?'התור עכשיו':'');
+    st.textContent=chosen?'מגרש '+f.plot+(f.t?' · '+fmtT(f.t):''):((f.picks&&f.picks.length)?'בחרו: '+f.picks.join(' · '):'');
     const cp=document.createElement('button');cp.type='button';cp.style.cssText=icoBtn;cp.textContent='🔗';cp.title='העתק קישור';cp.onclick=()=>copyTxt(location.origin+location.pathname+'?f='+f.code,'הקישור של '+f.name+' הועתק');
     const rm=document.createElement('button');rm.type='button';rm.style.cssText=icoBtn;rm.textContent=chosen?'↩':'✕';rm.title=chosen?'בטל בחירה':'מחק';let armed=false;
     rm.onclick=async()=>{
@@ -488,7 +530,8 @@ function renderFam(){
     };
     const hd=document.createElement('span');hd.textContent=chosen?'🔒':'⋮⋮';hd.title=chosen?'משפחה שכבר בחרה – לא ניתן להזיז':'גרור לשינוי סדר';
     hd.style.cssText='flex:none;width:18px;text-align:center;color:#94a3b8;font-size:'+(chosen?'12px':'16px')+';'+(chosen?'':'cursor:grab;letter-spacing:-2px');
-    row.append(node,ni2,st,cp,rm,hd);
+    const ys=document.createElement('select');ys.style.cssText='flex:none;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:12px;padding:3px 4px;background:#fff';ys.disabled=chosen;[[0,'שנתון'],[2023,'2023'],[2024,'2024']].forEach(o=>{const op=document.createElement('option');op.value=o[0];op.textContent=o[1];if((f.year||0)===o[0])op.selected=true;ys.appendChild(op)});ys.onchange=()=>{const v=parseInt(ys.value,10);if(!v){toast('לא ניתן לנקות שנתון');render();return}const list=famList();list[i].year=v;famSet(list)};
+    row.append(node,ni2,ys,st,cp,rm,hd);
     if(!chosen){
       row.draggable=true;
       row.ondragstart=e=>{if(e.target!==row){e.preventDefault();return}S.dragging=true;S.dragCode=f.code;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',f.code)}catch(_){}row.style.opacity='.4'};
